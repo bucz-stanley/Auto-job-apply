@@ -180,7 +180,7 @@ program
       if (given.length && !ids.length) return;
       const entries = takeJobs(ids, { count: o.count, dry: !!o.dry, resubmit: !!o.resubmit });
       if (given.length && !entries.length) return;
-      const { reports, sent } = await pipeline(entries, { submit: !!o.submit, dry: !!o.dry, fresh: !!o.fresh, quiet: !!o.json, waitAtSignIn: given.length > 0 });
+      const { reports, sent, held } = await pipeline(entries, { submit: !!o.submit, dry: !!o.dry, fresh: !!o.fresh, quiet: !!o.json, waitAtSignIn: given.length > 0 });
       if (o.json) console.log(JSON.stringify(reports, null, 2));
       if (!o.dry) {
         await noteApplied(sent);
@@ -190,6 +190,7 @@ program
         const waiting = count("awaiting_user_action", "awaiting_email_verification");
         if (waiting) console.log(`${waiting} form(s) are open and waiting for you (an emailed code, a robot check, a sign-in). Finish each in the tool's window, then run: npx jev resume`);
         if (count("submission_unknown")) console.log(`${count("submission_unknown")} form(s) were clicked and not confirmed. They will not be sent again until settled: npx jev reconcile`);
+        if (held.length) console.log(`${held.length} job(s) were not opened: ${RUN.maxOpenForms} forms are already open in the window, and each holds memory until it is sent or closed. They are back in the queue. Send or close the open forms, then run: npx jev apply ${held.join(" ")}`);
         console.log(whereTheRecordIs());
       }
     });

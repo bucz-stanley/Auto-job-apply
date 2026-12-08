@@ -186,6 +186,17 @@ export async function hasOpenTab(jobId: string): Promise<boolean> {
   return !!s && ((await listTargets()) ?? []).some((t) => t.id === s.targetId);
 }
 
+/** The jobs whose form is open in the window now, from any run. */
+export async function openFormIds(): Promise<string[]> {
+  const live = new Set(((await listTargets()) ?? []).map((t) => t.id));
+  return Object.entries(loadSession())
+    .filter(([, s]) => live.has(s.targetId))
+    .map(([id]) => id);
+}
+
+/** True when opening this job's form would put more forms in the window than `max` allows. Its own form, already open, is no new one. */
+export const overOpenLimit = (open: string[], jobId: string, max: number): boolean => max > 0 && !open.includes(jobId) && open.length >= max;
+
 export async function closeJobTab(jobId: string): Promise<void> {
   const s = loadSession()[jobId];
   if (s) await inTurn(() => closeTab(s.targetId));

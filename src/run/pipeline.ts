@@ -11,7 +11,7 @@ import { signedInNow } from "../accounts/gate.js";
 import { ensureBrowser, sleep } from "../browser/cdp.js";
 import { fillJob, nextPage, resolveJob, shouldAdvance } from "../browser/formRunner.js";
 import { blockedReport, loadReport, saveReport, type FillReport } from "../browser/report.js";
-import { closeJobTab, hasOpenTab, loadSession, mutateSession, pageFor } from "../browser/session.js";
+import { closeJobTab, hasOpenTab, loadSession, mutateSession, openFormIds, overOpenLimit, pageFor } from "../browser/session.js";
 import { checkJob, submitJob, watchForConfirmation } from "../browser/submit.js";
 import { assist, notify, waitingWords } from "./assist.js";
 import { logNotes } from "../answers/resolve.js";
@@ -544,13 +544,15 @@ async function settle(jev: JevClient, r: FillReport, o: RunOptions): Promise<boo
   return outcome.action === "applied";
 }
 
-export async function pipeline(entries: QueueEntry[], o: RunOptions): Promise<{ reports: FillReport[]; sent: string[] }> {
+export async function pipeline(entries: QueueEntry[], o: RunOptions): Promise<{ reports: FillReport[]; sent: string[]; held: string[] }> {
   const profile = loadProfile();
   const jev = new JevClient();
   await ensureBrowser();
   const writer = limiter(RUN.writerConcurrency);
   const reports = new Array<FillReport>(entries.length);
   const sent: string[] = [];
+  /** Jobs not opened because the window already holds RUN.maxOpenForms forms. They are back in the queue. */
+  const held: string[] = [];
   const after: Promise<void>[] = [];
   /** Jobs to fill once more when the rest are done, each with the window to itself. */
   const again: QueueEntry[] = [];
@@ -567,6 +569,13 @@ export async function pipeline(entries: QueueEntry[], o: RunOptions): Promise<{ 
     tailorJob(profile, next, { cover: policy.cover }).catch(() => undefined);
   };
   await paced(entries, (e) => hostOf(applyUrlFor(asJob(e))), async (e) => {
+    // Every form left open holds memory until the person sends or closes it, so past the limit no form is opened.
+    // A rehearsal closes its tabs, so it is not held.
+    if (!o.dry && overOpenLimit(await openFormIds(), e.job.id, RUN.maxOpenForms)) {
+      record(e.job.id, "queued", null);
+      held.push(e.job.id);
+      return null;
+    }
     prefetch(entries.indexOf(e));
     let first = await fillOnce(jev, profile, e, o.dry);
     // Signed in by the person, the form is opened again and filled.
@@ -595,5 +604,6 @@ export async function pipeline(entries: QueueEntry[], o: RunOptions): Promise<{ 
       console.log(`${e.job.id}  ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  return { reports, sent };
+  // A held job has no report.
+  return { reports: reports.filter((r): r is FillReport => !!r), sent, held };
 }

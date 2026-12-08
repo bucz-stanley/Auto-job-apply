@@ -145,7 +145,8 @@ export const SCIENCE_BOARDS: Board[] = [
   { ats: "ashby", slug: "absci", company: "Absci" },
   { ats: "ashby", slug: "alector", company: "Alector" },
   { ats: "ashby", slug: "fulcrum", company: "Fulcrum Therapeutics" },
-  { ats: "ashby", slug: "pliant", company: "Pliant Therapeutics" },
+  // Pliant Therapeutics moved to Greenhouse; the Ashby board "pliant" is another company.
+  { ats: "greenhouse", slug: "plianttherapeuticsinc", company: "Pliant Therapeutics" },
   { ats: "ashby", slug: "replimune", company: "Replimune" },
   { ats: "ashby", slug: "xenon", company: "Xenon Pharmaceuticals" },
   { ats: "greenhouse", slug: "schrdinger", company: "Schrödinger" },
@@ -193,6 +194,33 @@ export const SCIENCE_BOARDS: Board[] = [
   { ats: "ashby", slug: "owkin", company: "Owkin" },
   { ats: "ashby", slug: "uncountable", company: "Uncountable" },
   { ats: "greenhouse", slug: "arcadiascience", company: "Arcadia Science" },
+  // Drug makers and biotech with chemistry, analytical and process roles (each board checked against its public list).
+  { ats: "greenhouse", slug: "flagshippioneeringinc", company: "Flagship Pioneering" },
+  { ats: "greenhouse", slug: "newlimit", company: "NewLimit" },
+  { ats: "greenhouse", slug: "sendabiosciences", company: "Sail Biomedicines" },
+  { ats: "greenhouse", slug: "virbiotechnologyinc", company: "Vir Biotechnology" },
+  { ats: "greenhouse", slug: "nurix", company: "Nurix Therapeutics" },
+  { ats: "greenhouse", slug: "kymeratherapeutics", company: "Kymera Therapeutics" },
+  { ats: "greenhouse", slug: "kailera", company: "Kailera Therapeutics" },
+  { ats: "greenhouse", slug: "beamtherapeutics", company: "Beam Therapeutics" },
+  { ats: "greenhouse", slug: "edgewisetherapeutics", company: "Edgewise Therapeutics" },
+  { ats: "greenhouse", slug: "hexagonbio", company: "Hexagon Bio" },
+  { ats: "greenhouse", slug: "mineralystherapeutics", company: "Mineralys Therapeutics" },
+  { ats: "greenhouse", slug: "maplighttherapeutics", company: "MapLight Therapeutics" },
+  { ats: "lever", slug: "retro", company: "Retro Biosciences" },
+  { ats: "lever", slug: "brainchildbio", company: "BrainChild Bio" },
+  { ats: "lever", slug: "crescent-biopharma", company: "Crescent Biopharma" },
+  { ats: "ashby", slug: "warp-sciences", company: "Warp Sciences" },
+  { ats: "ashby", slug: "LatchBio", company: "LatchBio" },
+  { ats: "ashby", slug: "latentlabs", company: "Latent Labs" },
+  { ats: "ashby", slug: "mirror-physics", company: "Mirror Physics" },
+  // Contract labs and manufacturers: analytical and bioanalytical roles.
+  { ats: "lever", slug: "seranbio", company: "Serán BioScience" },
+  { ats: "lever", slug: "kcasbio", company: "KCAS Bio" },
+  // Materials, agriculture and consumer health: characterization, formulation and analytical chemistry.
+  { ats: "ashby", slug: "periodic-labs", company: "Periodic Labs" },
+  { ats: "ashby", slug: "monarchcrops", company: "Monarch" },
+  { ats: "ashby", slug: "hims-and-hers", company: "Hims & Hers" },
 ];
 
 /**

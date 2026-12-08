@@ -1048,6 +1048,13 @@ export const RUN = {
   signInWaitMs: 5 * 60_000,
   /** A form kept open for the person is given up after this long: its session has usually expired by then. */
   waitingExpiryHours: 12,
+  /**
+   * The most forms left open in the window at once, waiting for the person: filled and not sent, or
+   * held at a robot check, a code or a sign-in. Each is a live page that holds its memory until it is
+   * closed, and a dozen of them ran a laptop with 12 GB out of memory. At the limit a run opens no
+   * further form: the rest go back to the queue and the run names them. 0 means no limit.
+   */
+  maxOpenForms: 8,
   /** How long an abandoned fill is given to stop before its form is tried again. */
   abortGraceMs: 5_000,
   /** How many times a form is opened and filled when values did not land. The second go comes when the other forms are done, with the window to itself. */

@@ -26,23 +26,42 @@ reads every answer back from the page, and sends only what you approve.
 
 ## What this is
 
-An open-source job application tool for students and new graduates applying to software roles in Canada, the United States or remotely. You talk to it through a coding agent ([Claude Code](https://claude.com/claude-code) by default, Codex if you prefer), and it does the paperwork:
+An open-source job application tool with two kinds of search:
 
-- **`/discover`** reads public job lists and company boards and ranks what fits you.
-- **`/apply`** fills each form in its own Chrome window, checks every answer on the page, and sends the ones you approve.
+- **Science roles**, for Ph.D. and other science graduates: chemistry, analytical, process and bioanalytical work at drug makers, biotech companies and contract labs, and roles away from the bench that value a science degree (medical writing, life-science consulting, applications and lab-software roles).
+- **Software roles**, for students and new graduates: internships and new-grad jobs in Canada, the United States or remotely.
+
+You talk to it through a coding agent ([Claude Code](https://claude.com/claude-code) by default, Codex if you prefer), and it does the paperwork:
+
+- **`/discover`** reads company job boards and public job lists and ranks what fits you.
+- **`/apply`** fills each form in its own Chrome window, checks every answer on the page, and leaves it for you to send, or sends the ones you approve.
+- **`/byhand`** prepares the jobs it cannot send itself: a resume and a cover letter written for each job, and a sheet of your answers.
 - **`/report`** opens a dashboard on your own machine with everything that was sent and everything that needs you.
 
 Two models share the thinking. [JEV](https://openrouter.ai/typesafe/jev-1.13) makes every decision that has a fixed set of answers (which of your details goes in this box, which option, how good a fit this job is) for a fraction of a cent. A writer, Claude on your own subscription unless you pick another, writes the sentences. The code does the rest.
 
-> **About this copy.** This repository is based on [qbeka/jev-job-search](https://github.com/qbeka/jev-job-search) (MIT, see [LICENSE](LICENSE)) and carries its own changes, among them a search for chemistry and other science roles. To use it, set `preferences.searchFocus` to `"science"` in `data/profile.json`; [Usage](docs/USAGE.md) says what changes. Everything else in this README applies as written.
+> This repository is based on [qbeka/jev-job-search](https://github.com/qbeka/jev-job-search) (MIT, see [LICENSE](LICENSE)). It adds the science search, resumes and cover letters written for each job, the by-hand track, and fixes for running on Windows. It is not affiliated with, endorsed by or maintained by Anthropic, OpenAI, TypeSafe, OpenRouter, or any job board. There is no paid tier.
 
-> This is an independent open-source project. It is not affiliated with, endorsed by or maintained by Anthropic, OpenAI, TypeSafe, OpenRouter, or any job board. There is no token, coin or paid tier; the only ways to support it are using it and contributing on GitHub.
+## Searching for science roles
 
-## Does it actually work?
+Pick "science" when `/setup` asks what you are looking for, or set `preferences.searchFocus` to `"science"` in `data/profile.json`. The search then changes:
 
-It is how I run my own search. I sent 100 applications in less than 10 minutes across Ashby, Lever, Workable, Rippling, BambooHR, Jobvite and JazzHR forms, for about a dollar in JEV, while fixing what it got wrong on each new kind of form. Every answer on every one of those forms was read back from the page before it was sent, and every form it could not finish truthfully is in `applications/manual.csv` with the reason. The numbers it reports about itself are in [How well it works](docs/USAGE.md#how-well-it-works). I will add what came of the applications once I know.
+| | |
+|---|---|
+| **Where it looks** | The Greenhouse, Lever and Ashby boards of about 110 drug makers, biotech companies, contract labs, medical communications agencies and science software companies (`SCIENCE_BOARDS` in `src/sources/companies.ts`), plus the SmartRecruiters boards of large lab and pharma employers such as Eurofins, SGS and AbbVie. Add the employers in your own field with `/add-source`. |
+| **What it keeps** | Science titles at the level a new Ph.D. or graduate is hired at. A doctorate is never held against you. A posting that requires GMP or regulated-lab experience you do not have is ranked lower, not dropped. |
+| **How it ranks** | How well your techniques and background match, how likely a callback is, and the level, then lowered for age and location. The weights are in `SCIENCE_FIT_WEIGHTS` in `src/config.ts`. |
+| **What it sends** | A resume laid out for each job from your own bullets and fitted to one or two full pages, and a cover letter when you ask. Every number, tool and name in them is checked against your profile before anything is printed. |
+| **SmartRecruiters** | The tool fills these forms too, but each ends at a robot check, which is yours to pass. Run `/apply <id>`, pass the check in the tool's window, and send it. |
+| **Workday** | Many large employers put a robot check in front of a tool. Open the posting in your own browser, paste it into your agent, and `/byhand <link>` writes the resume, cover letter and answer sheet for you to send. |
 
-It is a beta. Forms on boards it has not met will hold, and it says so.
+Write your own `data/voice.local.md` before the first real application: it is where you say how your degree is named, which techniques you may claim, and what you must never imply. [CUSTOMIZE](docs/CUSTOMIZE.md) shows how.
+
+## Does it work?
+
+The original author sent 100 software applications in under 10 minutes across Ashby, Lever, Workable, Rippling, BambooHR, Jobvite and JazzHR forms, for about a dollar in JEV. The science search works the same way on Greenhouse, Lever, Ashby and SmartRecruiters forms, and can fill a batch for you to read over and send one by one. Every answer on every form is read back from the page before it can be sent, and every form it could not finish truthfully is in `applications/manual.csv` with the reason. The numbers it reports about itself are in [How well it works](docs/USAGE.md#how-well-it-works).
+
+It is a beta. Forms on boards it has not met will hold, and it says so. On a laptop, a run keeps at most 8 filled forms open at once (`RUN.maxOpenForms`), since each open form holds memory until it is sent.
 
 ## Why it is different
 
@@ -101,7 +120,7 @@ The agent that runs the skills and the model that writes your answers are two se
 | **Systems** | macOS, Linux and Windows. Linux and Windows are new: every test runs on all three in CI, with a real browser and each system's real secret store, but a full run on a Linux or Windows desktop has not been done by the maintainer yet. [docs/PLATFORMS.md](docs/PLATFORMS.md) says exactly what was and was not tried. |
 | **Agents** | Claude Code (the default, through `CLAUDE.md` and `.claude/skills`). Codex and others through `AGENTS.md`. |
 | **Writers** | Claude Code on your subscription (the default), the Claude API on your key, the Codex CLI on your ChatGPT plan, or any service that speaks OpenAI's chat completions, such as OpenAI, OpenRouter, or a model on your own machine through Ollama. One line in `.env`: [Choosing the writer](docs/SETUP.md#choosing-the-writer). Only Claude has been run on real forms. |
-| **Job boards** | Greenhouse, Lever and Ashby by link or from the queue, and Workable, Rippling, BambooHR, Jobvite and JazzHR forms from the queue. Workday is [in progress](#jobs-that-want-an-account). |
+| **Job boards** | Greenhouse, Lever and Ashby by link or from the queue, and Workable, Rippling, BambooHR, Jobvite and JazzHR forms from the queue. SmartRecruiters forms are filled up to the robot check, which you pass. Workday is [in progress](#jobs-that-want-an-account), and `/byhand` prepares those jobs for you to send. |
 | **Browsers** | The tool opens its own Chrome window with its own profile. Your everyday browser is not touched. |
 
 ## How it works
@@ -242,7 +261,7 @@ That employer's page opens in the tool's Chrome window and you sign in yourself,
 <summary><b>Project layout</b></summary>
 
 ```
-jev-job-search/
+Auto-job-apply/
 ├── CLAUDE.md                  # The rules, for Claude Code and every other agent
 ├── AGENTS.md                  # Points Codex and other agents at the same rules and skills
 ├── .claude/skills/            # /setup, /discover, /apply, /tailor, /report, /expand, /add-source,

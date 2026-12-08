@@ -58,6 +58,7 @@ updated to match.
 | `page N filled, form goes on` | A form with several pages that stopped at page N. The reason says why. | The same. |
 | `blocked` | No form could be opened: a sign-in page, an error page. | Nothing. A sign-in site is noted and skipped by later searches. |
 | `blocked`, then `left open for you: ...` | A Workday sign-in the tool could not finish: a robot check, a refused password, account terms the user did not approve, a verification link to click. The page stays open and the user got a notification. | Tell the user what the page asks for. They finish it in the tool's window and run `resume --submit` themselves. |
+| `N job(s) were not opened` | The window already holds `RUN.maxOpenForms` forms (8) waiting for the user. Each open form holds memory, so the run opened no more; the rest are back in the queue. | Tell the user to send or close the open forms, then run the ids it printed. |
 | `Claude: skip` | The form needs a cover letter or references. | Nothing. It is recorded as skipped. |
 | `not submitted: ...` | The page rejected the submission. | Read the reason. `inspect <id>` shows the page's own errors. |
 

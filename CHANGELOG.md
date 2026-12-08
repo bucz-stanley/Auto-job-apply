@@ -11,6 +11,24 @@ changed for a person using the tool and what changed for a contributor.
 
 ## [Unreleased]
 
+### Fixed (runs on a laptop)
+- A run no longer runs the machine out of memory by leaving form after form
+  open. At `RUN.maxOpenForms` (8) forms open in the window, waiting to be
+  sent, a run opens no further form; the rest go back to the queue and the
+  run names them, to apply again once the open ones are sent or closed.
+- Printing a PDF on Windows no longer fails with "Failed to create a
+  ProcessSingleton" or hangs a run: each print has a Chrome profile folder of
+  its own, removed afterwards, and Chrome's output is let go once the print
+  is done.
+
+### Added (science search)
+- 24 more employers in `SCIENCE_BOARDS`: drug makers and biotech companies
+  with chemistry, analytical and process roles, two contract labs, and
+  materials, agriculture and consumer-health companies. Pliant Therapeutics
+  is read from its new Greenhouse board.
+- `/setup` asks whether the search is for software or for science roles, and
+  which kinds of work never to suggest.
+
 ### Added (recruiter resume)
 - `/tailor <job id> --pages 1|2|auto` writes the recruiter resume: one column
   of real text with standard section names, a headline and a three-line

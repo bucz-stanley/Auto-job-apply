@@ -105,11 +105,28 @@ On one search, these sources gave 4,748 different jobs. The tool counts a
 job once, however many lists link to it.
 
 A candidate looking for chemistry or other science roles sets
-`preferences.searchFocus` to `"science"` in `data/profile.json`. The lists
-above are then not read. The tool polls the company boards in `SCIENCE_BOARDS`
-(`src/sources/companies.ts`) instead, keeps science titles, does not turn
-down a doctorate, and rates each posting on whether a PhD chemist could do
-it. Companies on Workday are skipped until `/accounts` is set up.
+`preferences.searchFocus` to `"science"` in `data/profile.json` (`/setup`
+asks). The lists above are then not read. Instead the tool:
+
+- polls the Greenhouse, Lever and Ashby boards of the drug makers, biotech
+  companies, contract labs, medical communications agencies and science
+  software companies in `SCIENCE_BOARDS` (`src/sources/companies.ts`), and
+  fills their forms like any other
+- reads the SmartRecruiters companies in `SCIENCE_SMARTRECRUITERS_BOARDS`
+  (Eurofins, SGS, AbbVie and others). The tool fills those forms too, but
+  each ends at a robot check, so their jobs wait on the by-hand list: run
+  `/apply <id>` without `--submit`, pass the check and send it yourself, or
+  use `/byhand` for a packet
+- tries the Workday employers in `SCIENCE_WORKDAY_BOARDS`. Many put a robot
+  check in front of a tool; discover says so, and `/byhand <link>` with the
+  posting copied from your own browser makes a packet for one you found
+- keeps science titles, does not turn down a doctorate, and rates each
+  posting on whether a PhD scientist could do it and be called back
+  (`SCIENCE_FIT_WEIGHTS` in `src/config.ts`). A posting that requires GMP or
+  regulated-lab experience is ranked lower, not dropped
+
+The science boards are a starting list. Add the employers in your own field
+with `/add-source`, or by adding a line to `SCIENCE_BOARDS`.
 
 To add a list or a company, see [docs/SOURCES.md](docs/SOURCES.md).
 
