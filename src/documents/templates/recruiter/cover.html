@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{name}} cover letter</title>
+<style>
+  @page { size: letter; margin: 0.8in 0.9in; }
+  body { font-family: Calibri, Carlito, "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 11pt; line-height: 1.45; color: #17212b; margin: 0; }
+  header { border-bottom: 1.6pt solid #1d4e74; padding-bottom: 5pt; margin-bottom: 16pt; }
+  h1 { font-size: 20pt; margin: 0; letter-spacing: 0.3pt; }
+  .contact { font-size: 9.5pt; color: #4a5765; margin-top: 3pt; }
+  .date { color: #4a5765; margin-bottom: 14px; } p { margin: 0 0 10px; } .sig { margin-top: 18px; }
+</style></head>
+<body>
+<header><h1>{{name}}</h1><div class="contact">{{contact}}</div></header>
+<div class="date">{{date}}</div>
+<p>{{company}}<br>{{role}}</p>
+<p>{{greeting}}</p>
+{{#paragraphs}}<p>{{.}}</p>{{/paragraphs}}
+<p class="sig">{{closing}}<br>{{name}}</p>
+</body></html>

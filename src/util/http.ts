@@ -1,0 +1,134 @@
+/**
+ * fetch with a timeout, a polite user agent, an on-disk cache for GET
+ * responses, and a small concurrency limiter. Everything that reads the
+ * web goes through here.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { DISCOVER, PATHS } from "../config.js";
+
+const USER_AGENT = "jev-job-search/1.7 (+https://github.com/qbeka/jev-job-search)";
+
+export type GetOptions = {
+  timeoutMs?: number;
+  /** Cache TTL in milliseconds. 0 disables caching. */
+  cacheMs?: number;
+  headers?: Record<string, string>;
+  /** Wraps the live request only, never a cache hit: a site that wants its requests spaced out takes its turn here. */
+  gate?: <T>(run: () => Promise<T>) => Promise<T>;
+};
+
+export class HttpError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly url: string,
+    /** The site answered with a robot check (Cloudflare's `cf-mitigated: challenge`), not with a plain refusal. */
+    public readonly challenge: boolean = false,
+  ) {
+    super(message);
+    this.name = "HttpError";
+  }
+}
+
+/** True when the reply is a robot check in front of the site. The tool never tries to pass one. */
+const isChallenge = (res: Response) => res.headers.get("cf-mitigated")?.toLowerCase() === "challenge";
+
+export async function getText(url: string, opts: GetOptions = {}): Promise<string> {
+  const cacheMs = opts.cacheMs ?? 0;
+  const cacheFile = cacheMs > 0 ? path.join(PATHS.cache, "http", createHash("sha1").update(url).digest("hex")) : null;
+  if (cacheFile && existsSync(cacheFile)) {
+    try {
+      const { at, body } = JSON.parse(readFileSync(cacheFile, "utf8")) as { at: number; body: string };
+      if (Date.now() - at < cacheMs) return body;
+    } catch {
+      /* fall through to a live fetch */
+    }
+  }
+  const live = async (): Promise<string> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? DISCOVER.fetchTimeoutMs);
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": USER_AGENT, Accept: "application/json, text/html;q=0.9, */*;q=0.8", ...opts.headers },
+        signal: controller.signal,
+        redirect: "follow",
+      });
+      const body = await res.text();
+      if (!res.ok) throw new HttpError(`GET ${url} returned ${res.status}`, res.status, url, isChallenge(res));
+      if (cacheFile) {
+        mkdirSync(path.dirname(cacheFile), { recursive: true });
+        writeFileSync(cacheFile, JSON.stringify({ at: Date.now(), body }));
+      }
+      return body;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return opts.gate ? opts.gate(live) : live();
+}
+
+export async function getJson<T = unknown>(url: string, opts: GetOptions = {}): Promise<T> {
+  const text = await getText(url, opts);
+  return JSON.parse(text) as T;
+}
+
+/** A JSON POST, for the few public endpoints that are searched that way. Cached like a GET, by address and body. */
+export async function postJson<T = unknown>(url: string, body: unknown, opts: GetOptions = {}): Promise<T> {
+  const payload = JSON.stringify(body);
+  const cacheMs = opts.cacheMs ?? 0;
+  const cacheFile = cacheMs > 0 ? path.join(PATHS.cache, "http", createHash("sha1").update(`POST ${url} ${payload}`).digest("hex")) : null;
+  if (cacheFile && existsSync(cacheFile)) {
+    try {
+      const { at, body: cached } = JSON.parse(readFileSync(cacheFile, "utf8")) as { at: number; body: string };
+      if (Date.now() - at < cacheMs) return JSON.parse(cached) as T;
+    } catch {
+      /* fall through to a live request */
+    }
+  }
+  const live = async (): Promise<T> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? DISCOVER.fetchTimeoutMs);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "User-Agent": USER_AGENT, Accept: "application/json", "Content-Type": "application/json", ...opts.headers },
+        body: payload,
+        signal: controller.signal,
+      });
+      const text = await res.text();
+      if (!res.ok) throw new HttpError(`POST ${url} returned ${res.status}`, res.status, url, isChallenge(res));
+      if (cacheFile) {
+        mkdirSync(path.dirname(cacheFile), { recursive: true });
+        writeFileSync(cacheFile, JSON.stringify({ at: Date.now(), body: text }));
+      }
+      return JSON.parse(text) as T;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return opts.gate ? opts.gate(live) : live();
+}
+
+/** Runs `fn` over `items` with at most `limit` in flight. Rejections are returned, not thrown. */
+export async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<Array<{ ok: true; value: R } | { ok: false; error: unknown }>> {
+  const results: Array<{ ok: true; value: R } | { ok: false; error: unknown }> = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      try {
+        results[i] = { ok: true, value: await fn(items[i] as T, i) };
+      } catch (error) {
+        results[i] = { ok: false, error };
+      }
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
